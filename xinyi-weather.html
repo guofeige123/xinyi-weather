@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新沂天气预报（手机优化版）</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #f5f5f5; }
+    h2 { text-align: center; }
+    #weatherText { white-space: pre-line; background: #fff; padding: 15px; border-radius: 8px; margin: 20px 0; }
+    button { display: block; margin: 0 auto; padding: 10px 20px; font-size: 16px; border-radius: 5px; border: none; background: #4CAF50; color: white; }
+    button:active { background: #45a049; }
+  </style>
+</head>
+<body>
+  <h2>新沂天气预报</h2>
+  <div id="weatherText">正在获取天气数据...</div>
+  <button id="btn">下载TXT文件</button>
+
+  <script>
+    // 天气英文 → 中文映射
+    const weatherMap = {
+      "Sunny": "晴",
+      "Clear": "晴",
+      "Partly cloudy": "多云",
+      "Cloudy": "阴",
+      "Overcast": "阴",
+      "Mist": "雾",
+      "Patchy rain possible": "局部有雨",
+      "Patchy rain nearby": "局部有雨",
+      "Light rain": "小雨",
+      "Moderate rain": "中雨",
+      "Heavy rain": "大雨",
+      "Light snow": "小雪",
+      "Moderate snow": "中雪",
+      "Heavy snow": "大雪",
+      "Thundery outbreaks possible": "可能有雷雨",
+      "Fog": "雾",
+      "Showers": "阵雨",
+      "Patchy light rain": "零星小雨",
+      "Patchy light drizzle": "零星毛毛雨",
+      "Thunderstorm": "雷阵雨",
+      "Moderate or heavy rain shower": "中到大雨",
+      "Moderate or heavy snow showers": "中到大雪",
+      "Patchy light snow": "零星小雪"
+    };
+
+    // 风向英文 → 中文映射
+    const windDirMap = {
+      "N": "北风", "S": "南风", "E": "东风", "W": "西风",
+      "NE": "东北风", "NW": "西北风", "SE": "东南风", "SW": "西南风",
+      "NNE": "北北东风", "NNW": "北北西风", "ENE": "东东北风", "ESE": "东南东风",
+      "SSE": "南南东风", "SSW": "南南西风", "WSW": "西南西风", "WNW": "西北西风"
+    };
+
+    let weatherTextGlobal = ""; // 保存生成文本，供下载
+
+    async function fetchWeather() {
+      const res = await fetch("https://wttr.in/Xinyi?format=j1");
+      return res.json();
+    }
+
+    function formatWeather(data) {
+      const today = data.weather[0];
+      const tomorrow = data.weather[1];
+      const date = new Date();
+
+      const y = date.getFullYear();
+      const m = date.getMonth() + 1;
+      const d = date.getDate();
+
+      let todayCondition = today.hourly[4].weatherDesc[0].value;
+      todayCondition = weatherMap[todayCondition] || todayCondition;
+
+      const maxTemp = today.maxtempC + "℃";
+      const minTemp = today.mintempC + "℃";
+
+      const windSpeed = today.hourly[4].windspeedKmph;
+      let windDir = today.hourly[4].winddir16Point;
+      windDir = windDirMap[windDir] || windDir;
+      const wind = `${windDir}${Math.round(windSpeed/3)}级`;
+
+      let tomorrowCondition = tomorrow.hourly[4].weatherDesc[0].value;
+      tomorrowCondition = weatherMap[tomorrowCondition] || tomorrowCondition;
+
+      return `${y}年${m}月${d}日新沂天气预报： 
+【今日天气】：${todayCondition}
+【最高气温】：${maxTemp}
+【最低气温】：${minTemp}
+【风       力】：${wind}
+【预报明日天气情况】：${tomorrowCondition}`;
+    }
+
+    function saveText(filename, text) {
+      const blob = new Blob([text], {type: "text/plain;charset=utf-8"});
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    async function init() {
+      try {
+        const data = await fetchWeather();
+        weatherTextGlobal = formatWeather(data);
+        document.getElementById("weatherText").textContent = weatherTextGlobal;
+      } catch (e) {
+        document.getElementById("weatherText").textContent = "天气获取失败，请检查网络。";
+        console.error(e);
+      }
+    }
+
+    document.getElementById("btn").onclick = () => {
+      if (weatherTextGlobal) {
+        saveText("新沂天气预报.txt", weatherTextGlobal);
+      } else {
+        alert("天气数据尚未获取，请稍候...");
+      }
+    }
+
+    // 页面加载时自动获取天气
+    init();
+  </script>
+</body>
+</html>
